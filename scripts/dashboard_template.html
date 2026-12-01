@@ -1,4 +1,4 @@
-<title>Life Extension GMV Dashboard</title>
+<title>Life Extension Sales Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Zilla+Slab:wght@400;600;700&display=swap" rel="stylesheet">
@@ -186,6 +186,12 @@
   .tile .v.trend-down{color:var(--trend-down);}
   .tile .d{font-size:.78rem;color:var(--text-secondary);margin-top:2px;}
 
+  table.detail.ret{min-width:620px;}
+  .rate-cell{display:flex;align-items:center;justify-content:flex-end;gap:8px;}
+  .rate-cell .rbar{flex:0 1 90px;height:8px;border-radius:4px;background:var(--border);overflow:hidden;min-width:30px;}
+  .rate-cell .rbar i{display:block;height:100%;background:var(--trend-down);border-radius:4px;}
+  .rate-cell .rtxt{min-width:48px;text-align:right;font-weight:600;}
+  .tiles.second{margin-top:0;}
   .card{
     background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--brand-navy);
     border-radius:12px;padding:18px 18px 14px;margin-bottom:20px;box-shadow:var(--shadow);
@@ -215,8 +221,14 @@
     font-variant-numeric:tabular-nums;min-width:76px;
   }
   .mix-wrap .legend .item .mix-pct{
-    text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums;min-width:42px;
+    text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums;min-width:56px;
   }
+  .mix-wrap .legend .item.mix-head{
+    font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:var(--text-muted);
+    padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:2px;
+  }
+  .mix-wrap .legend .item.mix-head span{text-align:right;}
+  .mix-wrap .legend .item.mix-head span:nth-child(2){text-align:left;}
 
   .toolbar{
     display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -294,8 +306,8 @@
     <div class="top-row">
       <div class="top-left">
         <div class="eyebrow">Life Extension</div>
-        <h1>GMV Dashboard</h1>
-        <p class="subtitle">GMV trend and breakdown by channel. Updated daily with GMV data through the previous day.</p>
+        <h1>Sales Dashboard</h1>
+        <p class="subtitle">Net Sales by channel. Updated daily with data through the previous day.</p>
         <span class="demo-badge" id="syncBadge">Syncing…</span>
       </div>
       <div class="cur-wrap">
@@ -312,7 +324,7 @@
 
   <section class="module data-dependent">
     <div class="module-bar">
-      <div class="mod-title"><h2>Overview</h2><span class="mod-sub">GMV summary for the selected period</span></div>
+      <div class="mod-title"><h2>Overview</h2><span class="mod-sub">Net Sales summary for the selected period</span></div>
       <div class="mod-controls" id="topFilters">
         <div class="group">
           <label>Period</label>
@@ -336,12 +348,12 @@
     <div class="module-body">
       <div class="tiles" id="tilesRow">
         <div class="tile">
-          <div class="k">GMV</div>
-          <div class="v" id="tileTotal">—</div>
-          <div class="d" id="tileTotalSub">—</div>
+          <div class="k">Net Sales</div>
+          <div class="v" id="tileNet">—</div>
+          <div class="d" id="tileNetSub">—</div>
         </div>
         <div class="tile">
-          <div class="k">Daily Avg GMV</div>
+          <div class="k">Daily Avg Net Sales</div>
           <div class="v" id="tileAvg">—</div>
           <div class="d">Average per day over the period</div>
         </div>
@@ -353,7 +365,7 @@
       </div>
       <div class="panel" id="mixCard">
         <h3>Channel Mix</h3>
-        <p class="card-sub" id="mixSub">Share of GMV by platform for the selected period.</p>
+        <p class="card-sub" id="mixSub">Share of Net Sales by platform for the selected period.</p>
         <div class="mix-wrap">
           <div class="donut-scroll"><svg class="donut" id="donutSvg"></svg></div>
           <div class="legend" id="mixLegend"></div>
@@ -362,9 +374,9 @@
     </div>
   </section>
 
-  <section class="module m-teal data-dependent" id="chartCard">
+  <section class="module data-dependent" id="chartCard">
     <div class="module-bar">
-      <div class="mod-title"><h2>GMV Trend &amp; Detail</h2><span class="mod-sub">Chart and daily table share the month selected below</span></div>
+      <div class="mod-title"><h2>Net Sales Trend &amp; Detail</h2><span class="mod-sub">Chart and daily table share the month selected below</span></div>
     </div>
     <div class="module-body">
       <div class="toolbar">
@@ -382,7 +394,7 @@
       </div>
 
       <div class="panel">
-        <h3>GMV by Platform</h3>
+        <h3>Net Sales by Platform</h3>
         <p class="card-sub">Stacked bars by day, week, or month. Hover a bar for the channel breakdown.</p>
         <div class="legend" id="legend"></div>
         <div class="chart-scroll">
@@ -392,7 +404,7 @@
 
       <div class="panel">
         <h3>Channel Detail</h3>
-        <p class="card-sub">Daily GMV by channel for the selected month, with a month-to-date total at the top.</p>
+        <p class="card-sub">Daily Net Sales by channel for the selected month, with a month-to-date total at the top.</p>
         <div class="table-scroll">
           <table class="detail" id="detailTable"></table>
         </div>
@@ -440,7 +452,9 @@
 
   var records = REAL_RECORDS.map(function(r){
     var rec = {date: parseDate(r.date)};
-    SUBCHANNELS.forEach(function(sc){ rec[sc.key] = r[sc.key] || 0; });
+    SUBCHANNELS.forEach(function(sc){
+      rec[sc.key] = r["ns_" + sc.key] || 0;           // NET SALES - everything on the page is based on this
+    });
     return rec;
   });
 
@@ -623,20 +637,21 @@
   function renderTiles(){
     var r = topRange();
     var recs = recordsInRange(r.start, r.end);
-    var grand = 0;
-    recs.forEach(function(rec){ GROUPS.forEach(function(g){ grand += groupValue(rec, g.key); }); });
-    document.getElementById("tileTotal").textContent = fmtMoney(grand);
-    document.getElementById("tileTotalSub").textContent = fmtRangeEn(r.start, r.end);
-    document.getElementById("periodRangeLabel").textContent = fmtRangeEn(r.start, r.end);
+    var net = 0;
+    recs.forEach(function(rec){ GROUPS.forEach(function(g){ net += groupValue(rec, g.key); }); });
+    var label = fmtRangeEn(r.start, r.end);
+    document.getElementById("tileNet").textContent = fmtMoney(net);
+    document.getElementById("tileNetSub").textContent = label;
+    document.getElementById("periodRangeLabel").textContent = label;
     var days = Math.round((r.end - r.start) / 86400000) + 1;
-    document.getElementById("tileAvg").textContent = fmtMoney(grand / Math.max(days, 1));
+    document.getElementById("tileAvg").textContent = fmtMoney(net / Math.max(days, 1));
 
     var pr = prevRangeFor(topState.preset, r);
     var prevTotal = sumRange(pr.start, pr.end);
     var valueEl = document.getElementById("tileCompareValue");
     var subEl = document.getElementById("tileCompareSub");
     if (prevTotal > 0){
-      var pct = (grand - prevTotal) / prevTotal * 100;
+      var pct = (net - prevTotal) / prevTotal * 100;
       var sign = pct > 0 ? "+" : "";
       valueEl.textContent = sign + pct.toFixed(1) + "%";
       valueEl.className = "v" + (pct > 0 ? " trend-up" : pct < 0 ? " trend-down" : "");
@@ -664,7 +679,7 @@
     });
 
     document.getElementById("mixSub").textContent =
-      "Share of GMV by platform — " + (PRESET_LABELS[topState.preset] || "") + ".";
+      "Share of Net Sales by platform — " + (PRESET_LABELS[topState.preset] || "") + ".";
 
     var svg = document.getElementById("donutSvg");
     svg.innerHTML = "";
@@ -700,6 +715,12 @@
 
     var legendEl = document.getElementById("mixLegend");
     legendEl.innerHTML = "";
+    var head = document.createElement("span");
+    head.className = "item mix-head";
+    ["", "Marketplace", "Net Sales", "Share %"].forEach(function(t){
+      var h = document.createElement("span"); h.textContent = t; head.appendChild(h);
+    });
+    legendEl.appendChild(head);
     sorted.forEach(function(item){
       var pct = grand > 0 ? (item.v / grand * 100).toFixed(1) : "0.0";
       var row = document.createElement("span");
